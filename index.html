@@ -52,11 +52,13 @@ body.work .lcd>div{background:#fff;border:1px solid var(--line);border-radius:2p
 .cdig{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#000;color:#ff3b30;font:700 26px Consolas,monospace;padding:2px 12px;border:2px solid #b8742a;border-radius:4px}
 body.work .mid{padding:10px!important}body.work .mid svg,body.work .cdig{display:none}body.work #msg{position:static;background:none;color:var(--ink)!important;font-size:13px}
 body:not(.work) .bt{background:#1b0d0d;border-color:#7a4a1a}body:not(.work) .bt span:nth-child(2){order:-1;background:#f5a623;color:#000;width:100%;text-align:center;font-weight:700;border-radius:3px}body:not(.work) .bt b{color:#ff3b30;background:#000;padding:1px 3px;border-radius:2px;letter-spacing:1px}
+@keyframes fl{from{transform:scale(1)}to{transform:scale(1.14)}}.ring.fx .cell.on{animation:fl .18s infinite alternate;z-index:1}
+#snd{opacity:.5}#snd.on{opacity:1}
 </style>
 </head>
 <body class="work">
 <div class="wrap">
-<div class="top"><h1 id="h1">庫存盤點表</h1><button id="mode" class="sec sm"></button></div>
+<div class="top"><h1 id="h1">庫存盤點表</h1><span><button id="snd" class="sec sm">♪</button> <button id="mode" class="sec sm"></button></span></div>
 <div class="bar"><div><span class="L" data-w="餘額" data-l="本金">餘額</span> <b id="bank"></b></div><div>本次押注 <b id="tot">0</b></div><div><span class="L" data-w="統計" data-l="戰績">統計</span> <b id="rec"></b></div></div>
 <div class="lcd"><div><span class="L" data-w="待結算" data-l="WIN">WIN</span><i id="win">0000</i></div><div><span class="L" data-w="餘額" data-l="CREDIT">CREDIT</span><i id="cr">00000</i></div></div>
 <div class="ring" id="ring"></div>
@@ -78,7 +80,7 @@ body:not(.work) .bt{background:#1b0d0d;border-color:#7a4a1a}body:not(.work) .bt 
 const $=x=>document.getElementById(x),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const B3='<span class="b3">BAR<br>BAR<br>BAR</span>';
 const SY=[{k:'a',e:'🍎',w:'蘋果',m:5,wt:.05},{k:'w',e:'🍉',w:'西瓜',m:20,wt:.05},{k:'s',e:'⭐⭐',w:'星星',m:30,wt:.0333},{k:'7',e:'<b style="color:#e23">77</b>',w:'77',m:40,wt:.025},{k:'C',e:B3,w:'BAR',n:'BAR',m:50,wt:.02},{k:'b',e:'🔔',w:'鈴鐺',m:20,wt:.025},{k:'m',e:'🥭',w:'芒果',m:15,wt:.0333},{k:'o',e:'🍊',w:'橘子',m:10,wt:.05},{k:'p',e:'🍈',w:'木瓜',m:2,wt:.0625}];
-const LK={k:'L',e:'',w:'',wt:0},XK={k:'X',e:'<span class="b3">ONCE<br>MORE</span>',w:'抽樣',n:'ONCE MORE',wt:.15};
+const LK={k:'L',e:'',w:'',wt:0},XK={k:'X',e:'<span class="b3">ONCE<br>MORE</span>',w:'抽樣',n:'ONCE MORE',wt:.03};
 const RING='o b p C a p m w p X a p o b p 7 a p m s p X a p'.split(' ');
 const get=k=>k==='L'?LK:k==='X'?XK:SY.find(s=>s.k===k);
 const cash=n=>'NT$'+Math.round(n).toLocaleString('en-US');
@@ -95,9 +97,13 @@ const cnt=k=>RING.filter(x=>x===k).length;
 function cellPos(i){return i<7?[1,i+1]:i<12?[i-5,7]:i<19?[7,19-i]:[25-i,1]}
 function wpick(pred){const ix=RING.map((k,i)=>i).filter(i=>pred(RING[i])),W=ix.reduce((a,i)=>a+get(RING[i]).wt,0);let r=rnd(1e9)/1e9*W;for(const i of ix){r-=get(RING[i]).wt;if(r<0)return i}return ix[ix.length-1]}
 const pick=()=>wpick(()=>true),pickPrize=()=>wpick(k=>k!=='L'&&k!=='X');
-function nHits(){const x=rnd(100);return x<45?0:x<80?1:x<92?2:3}
-const MEAN=.35+.24+.24;
+function nHits(){const x=rnd(100);return x<8?0:x<63?1:x<86?2:3}
+const MEAN=.55+.46+.42;
 function rtp(s){const T=SY.reduce((a,t)=>a+cnt(t.k)*t.wt,0),W=T+cnt('X')*XK.wt,pl=cnt(s.k)*s.wt/W,px=cnt('X')*XK.wt/W,q=cnt(s.k)*s.wt/T;return s.m*(pl+px*MEAN*q)}
+let SND=false,AC=null;
+function tone(f,d=.08,type='square',v=.05,t0=0){if(!SND)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+t0;o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
+const sfx={tick:()=>tone(880,.04,'square',.03),bet:()=>tone(660,.06,'triangle',.06),stop:()=>{tone(523,.1);tone(784,.15,'square',.05,.1)},win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.12,'square',.05,i*.1)),big:()=>[523,659,784,1047,1319,1568,2093].forEach((f,i)=>tone(f,.14,'square',.05,i*.09)),lose:()=>{tone(220,.2,'sawtooth',.04);tone(165,.3,'sawtooth',.04,.18)},bounce:()=>tone(300+rnd(600),.05,'square',.04),more:()=>[392,523,392,523,659].forEach((f,i)=>tone(f,.08,'square',.05,i*.07)),coin:()=>{tone(988,.06,'square',.05);tone(1319,.18,'square',.05,.06)}};
+async function flicker(j){const r=$('ring');r.classList.add('fx');for(let i=0;i<12;i++){pos=pickPrize();sfx.bounce();render();await sleep(60+i*14)}pos=j;sfx.stop();render();await sleep(250);r.classList.remove('fx')}
 function build(){
  const r=$('ring');r.innerHTML='';cells=[];
  RING.forEach((k,i)=>{const d=document.createElement('div'),[row,col]=cellPos(i);d.className='cell'+(k==='C'?' big':'');d.style.gridRow=row;d.style.gridColumn=col;cells[i]=d;r.append(d)});
@@ -117,9 +123,9 @@ function render(){
  if(!$('pt').hidden)buildPT()}
 function buildPT(){
  const rows=SY.map(s=>`<tr><td>${lab(s)}</td><td>${cnt(s.k)}</td><td>×${s.m}</td><td>${(rtp(s)*100).toFixed(1)}%</td></tr>`).join('');
- $('pt').innerHTML=`<table><tr><th>項目</th><th>格數</th><th>倍率</th><th>理論回報率</th></tr>${rows}<tr><td>${lab(XK)}</td><td>2</td><td colspan="2">ONCE MORE 彈射 0–3 次（0:45%、1:35%、2:12%、3:8%），每次隨機命中一格並照倍率計算</td></tr></table><div>各格被轉到的機率不同：高倍率格機率較低。BAR（頂列正中）×50。回報率已含彈射，長期仍低於 100%。</div>`}
-function addBet(k){if(busy||G)return;const u=+$('unit').value;if(total()+u>bank){say('餘額不足。');return}bets[k]=(bets[k]||0)+u;render()}
-function move(target){return new Promise(res=>{const steps=48+(target-pos+24)%24;let i=0;(function tick(){pos=(pos+1)%24;i++;render();if(i>=steps)return res();const rem=steps-i;setTimeout(tick,rem<14?45+(14-rem)*20:45)})()})}
+ $('pt').innerHTML=`<table><tr><th>項目</th><th>格數</th><th>倍率</th><th>理論回報率</th></tr>${rows}<tr><td>${lab(XK)}</td><td>2</td><td colspan="2">ONCE MORE 彈射 0–3 次（0:8%、1:55%、2:23%、3:14%），每次隨機命中一格並照倍率計算</td></tr></table><div>各格被轉到的機率不同：高倍率格機率較低。BAR（頂列正中）×50。回報率已含彈射，長期仍低於 100%。</div>`}
+function addBet(k){if(busy||G)return;const u=+$('unit').value;if(total()+u>bank){say('餘額不足。');return}bets[k]=(bets[k]||0)+u;sfx.bet();render()}
+function move(target){return new Promise(res=>{const steps=48+(target-pos+24)%24;let i=0;(function tick(){pos=(pos+1)%24;i++;render();sfx.tick();if(i>=steps)return res();const rem=steps-i;setTimeout(tick,rem<14?45+(14-rem)*20:45)})()})}
 async function spin(){
  if(busy||G)return;
  if(!total()){say('請先選擇項目。');return}
@@ -127,15 +133,15 @@ async function spin(){
  const bt=total();bank-=bt;last={...bets};round++;busy=true;shown=true;render();
  let pay=0,desc=[];
  for(;;){
-  await move(pick());const k=RING[pos],s=get(k);
+  await move(pick());const k=RING[pos],s=get(k);sfx.stop();
   if(k==='L'){say(nm(LK)+'：不另扣押注，再轉一次。');await sleep(1000);continue}
   if(k==='X'){
-   const n=nHits();say(n?`${nm(XK)}！命中 ${n} 次…`:`${nm(XK)}：0 次命中`);await sleep(1000);
-   for(let i=0;i<n;i++){const j=pickPrize(),t=get(RING[j]),p=(last[t.k]||0)*t.m;pos=j;render();pay+=p;desc.push(nm(t)+(p?' '+cash(p):' 0'));say(`第 ${i+1} 次命中 ${nm(t)}${p?'，+'+cash(p):'，未押'}`);await sleep(1000)}
+   const n=nHits();sfx.more();say(n?`${nm(XK)}！命中 ${n} 次…`:`${nm(XK)}：0 次命中`);await sleep(1000);
+   for(let i=0;i<n;i++){const j=pickPrize(),t=get(RING[j]),p=(last[t.k]||0)*t.m;await flicker(j);pay+=p;desc.push(nm(t)+(p?' '+cash(p):' 0'));say(`第 ${i+1} 次命中 ${nm(t)}${p?'，+'+cash(p):'，未押'}`);await sleep(1000)}
    if(!n)desc.push(nm(XK)+' 0 次');break}
   const p=(last[k]||0)*s.m;pay+=p;desc.push(nm(s)+(p?' '+cash(p):' 0'));say(`停在 ${nm(s)}${p?'，+'+cash(p):'，未押'}`);break}
  busy=false;lastWin=pay;G={pot:pay,bt,taken:0,desc:desc.join('、')};
- if(pay>0){$('take').value=0;$('gmsg').textContent='';say(`總贏分 ${cash(pay)}，請決定拿走多少。`);persist();render()}else finalize()}
+ if(pay>0){(pay>=bt*10?sfx.big:sfx.win)();$('take').value=0;$('gmsg').textContent='';say(`總贏分 ${cash(pay)}，請決定拿走多少。`);persist();render()}else{sfx.lose();finalize()}}
 function finalize(){
  const net=G.taken-G.bt;if(net>0)stats.w++;else stats.l++;
  const txt=`押注 ${cash(G.bt)}｜${G.desc}｜入帳 ${cash(G.taken)}｜淨額 ${sgn(net)}｜餘額 ${cash(bank)}`;
@@ -144,18 +150,18 @@ function finalize(){
 function gamble(c){
  if(!G)return;
  const t=c==='cash'?G.pot:Math.max(0,Math.min(G.pot,Math.floor(+$('take').value||0)));
- bank+=t;G.taken+=t;const r=G.pot-t;G.pot=r;
+ bank+=t;G.taken+=t;if(t>0)sfx.coin();const r=G.pot-t;G.pot=r;
  if(r<=0){finalize();return}
  const n=1+rnd(9),win=c==='big'?n>=6:n<=4,tag=n===5?'和局，莊家贏':n>5?'大':'小';
- if(win){G.pot=r*2;$('gmsg').textContent=`開出 ${n}（${tag}）：猜中，剩餘變 ${cash(G.pot)}。`;$('take').value=0;persist();render()}
- else{G.pot=0;say(`開出 ${n}（${tag}）：猜錯，剩餘 ${cash(r)} 歸零。`);finalize()}}
+ if(win){sfx.win();G.pot=r*2;$('gmsg').textContent=`開出 ${n}（${tag}）：猜中，剩餘變 ${cash(G.pot)}。`;$('take').value=0;persist();render()}
+ else{sfx.lose();G.pot=0;say(`開出 ${n}（${tag}）：猜錯，剩餘 ${cash(r)} 歸零。`);finalize()}}
 function resetAll(){
  const a=Math.floor(+$('amt').value);if(!a||a<100){say('餘額至少 NT$100。');return}
  if(!confirm(`確定將餘額重設為 ${cash(a)} 並清除紀錄？`))return;
  bank=a;stats={w:0,l:0};round=0;history=[];bets={};last=null;G=null;persist();say('已重設。');render()}
 $('spin').onclick=spin;$('clear').onclick=()=>{bets={};render()};
 $('again').onclick=()=>{if(last&&Object.values(last).reduce((a,b)=>a+b,0)<=bank){bets={...last};render()}else say('餘額不足。')};
-$('reset').onclick=resetAll;$('mode').onclick=()=>{MODE=MODE==='work'?'leisure':'work';persist();render()};
+$('snd').onclick=()=>{SND=!SND;$('snd').classList.toggle('on',SND);if(SND)sfx.coin()};$('reset').onclick=resetAll;$('mode').onclick=()=>{MODE=MODE==='work'?'leisure':'work';persist();render()};
 $('ptb').onclick=()=>{const p=$('pt');p.hidden=!p.hidden;if(!p.hidden)buildPT()};
 $('all').onclick=()=>{if(G)$('take').value=G.pot};$('half').onclick=()=>{if(G)$('take').value=Math.floor(G.pot/2)};$('none').onclick=()=>{$('take').value=0};
 $('big').onclick=()=>gamble('big');$('small').onclick=()=>gamble('small');$('cash').onclick=()=>gamble('cash');
